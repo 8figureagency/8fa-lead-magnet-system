@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Lead Magnet Feedback System",
+  "description": "Database schema for storing lead magnet idea ratings and learning patterns",
+
+  "tables": {
+    "batches": {
+      "description": "Each research run produces a batch",
+      "columns": {
+        "id": { "type": "uuid", "primary": true },
+        "created_at": { "type": "timestamp", "default": "now()" },
+        "search_queries": { "type": "jsonb", "description": "The search queries used" },
+        "raw_search_results": { "type": "jsonb", "description": "Raw results from search APIs" },
+        "num_ideas": { "type": "integer" }
+      }
+    },
+
+    "ideas": {
+      "description": "Each generated lead magnet idea",
+      "columns": {
+        "id": { "type": "uuid", "primary": true },
+        "batch_id": { "type": "uuid", "references": "batches.id" },
+        "position": { "type": "integer", "description": "Order in the batch (1-10)" },
+        "topic": { "type": "text", "description": "Short topic label, e.g. 'Claude Code Security'" },
+        "virality_description": { "type": "text" },
+        "format": { "type": "text", "description": "Quiz / How-to / Template / Checklist / Swipe file" },
+        "title_options": { "type": "jsonb", "description": "Array of 3 title options" },
+        "rating": { "type": "integer", "nullable": true, "min": 1, "max": 5, "description": "Jordan's rating" },
+        "feedback_notes": { "type": "text", "nullable": true, "description": "Optional notes on why this scored high/low" },
+        "created_at": { "type": "timestamp", "default": "now()" }
+      }
+    },
+
+    "patterns": {
+      "description": "Learned patterns from ratings, auto-updated after each batch",
+      "columns": {
+        "id": { "type": "uuid", "primary": true },
+        "type": { "type": "text", "enum": ["positive", "negative"], "description": "positive = what scores 4-5, negative = what scores 1-2" },
+        "pattern": { "type": "text", "description": "Description of the pattern" },
+        "confidence": { "type": "float", "description": "0-1, increases as pattern is confirmed across batches" },
+        "source_ideas": { "type": "jsonb", "description": "Array of idea IDs that contributed to this pattern" },
+        "created_at": { "type": "timestamp", "default": "now()" },
+        "updated_at": { "type": "timestamp" }
+      }
+    },
+
+    "covered_topics": {
+      "description": "Topics already used — never repeat",
+      "columns": {
+        "id": { "type": "uuid", "primary": true },
+        "topic": { "type": "text", "unique": true },
+        "idea_id": { "type": "uuid", "references": "ideas.id" },
+        "created_at": { "type": "timestamp", "default": "now()" }
+      }
+    },
+
+    "generated_leadmagnets": {
+      "description": "Final produced lead magnets (the actual PDF/ebook)",
+      "columns": {
+        "id": { "type": "uuid", "primary": true },
+        "idea_id": { "type": "uuid", "references": "ideas.id" },
+        "title": { "type": "text" },
+        "markdown_content": { "type": "text", "description": "Full lead magnet content in markdown" },
+        "pdf_url": { "type": "text", "description": "URL to the generated PDF file" },
+        "status": { "type": "text", "enum": ["draft", "review", "published"] },
+        "created_at": { "type": "timestamp", "default": "now()" }
+      }
+    }
+  },
+
+  "queries": {
+    "get_feedback_history": {
+      "description": "Inject into system prompt as {{FEEDBACK_HISTORY}}",
+      "sql": "SELECT type, pattern, confidence FROM patterns ORDER BY confidence DESC LIMIT 20"
+    },
+    "get_covered_topics": {
+      "description": "Inject into system prompt as {{COVERED_TOPICS}}",
+      "sql": "SELECT topic FROM covered_topics ORDER BY created_at DESC"
+    },
+    "get_top_formats": {
+      "description": "Which formats score highest",
+      "sql": "SELECT format, AVG(rating) as avg_rating, COUNT(*) as count FROM ideas WHERE rating IS NOT NULL GROUP BY format ORDER BY avg_rating DESC"
+    }
+  }
+}

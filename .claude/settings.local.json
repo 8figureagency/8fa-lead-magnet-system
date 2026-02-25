@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(pip install:*)",
+      "Bash(py:*)",
+      "Bash(/c/Users/jorda/AppData/Local/Microsoft/WindowsApps/python.exe:*)",
+      "Bash(winget install:*)",
+      "Bash(export:*)",
+      "Bash(python:*)",
+      "Bash(cd:*)"
+    ]
+  }
+}

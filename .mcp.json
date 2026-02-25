@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "reddit": {
+      "command": "C:\\Users\\jorda\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\mcp-server-reddit.exe",
+      "args": []
+    }
+  }
+}
